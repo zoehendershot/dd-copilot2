@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Insights - Due Diligence Copilot</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f7f6f3;--card:#fff;--ink:#1d2433;--mute:#6b7280;--line:#e8e6e1;--brand:#26428b;--brand-soft:#eaeffb;
+--red:#c2410c;--red-bg:#fff1ea;--amb:#a16207;--amb-bg:#fdf6dc;--grn:#15803d;--grn-bg:#e8f5ec;--hl:#fff1a8}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,textarea,select{font:inherit}
+button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 16px;cursor:pointer;color:var(--ink)}
+button:hover{border-color:#cfcac0}button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.top{display:flex;align-items:center;gap:14px;padding:16px 32px;background:#fff;border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;margin:0}.top .sub{color:var(--mute);font-size:13px}.sp{flex:1}
+.top select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;color:var(--mute);font-size:13px}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 32px 60px}
+.steps{display:flex;gap:10px;margin-bottom:18px}
+.step{flex:1;display:flex;gap:12px;align-items:center;padding:12px 16px;border-radius:12px;background:#efede8;color:var(--mute)}
+.step .n{width:26px;height:26px;border-radius:50%;background:#dcd8cf;color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.step b{display:block;color:var(--ink);font-size:14px}.step span{font-size:12.5px}
+.step.on{background:var(--brand-soft);color:var(--brand)}.step.on .n{background:var(--brand)}
+.step.done .n{background:var(--grn)}.step.done{background:var(--grn-bg)}
+.hero{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:20px}
+.hero>div{padding:18px 24px;border-right:1px solid var(--line)}.hero>div:last-child{border:none}
+.hero .l{font-size:12.5px;color:var(--mute)}.hero .v{font-size:30px;font-weight:700;letter-spacing:-.02em}.hero .s{font-size:12.5px;color:var(--mute)}
+.neg{color:var(--red)}.pos{color:var(--grn)}
+.tabs{display:flex;gap:6px;margin-bottom:16px}
+.tabs button{border:none;background:none;padding:8px 14px;border-radius:99px;color:var(--mute);font-weight:600}
+.tabs button.on{background:var(--ink);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.review{display:grid;grid-template-columns:330px 1fr;gap:20px;align-items:start}
+.list{display:flex;flex-direction:column;gap:8px}
+.li{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
+.li:hover{border-color:#cfcac0}.li.sel{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-soft)}
+.li .t{font-weight:600;font-size:14px;line-height:1.35;margin-top:4px}
+.dot{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
+.dot:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.High{color:var(--red)}.Medium{color:var(--amb)}.Low{color:var(--grn)}
+.pill{display:inline-block;border-radius:99px;padding:1px 10px;font-size:12px;font-weight:600;background:#eeece6;color:var(--mute)}
+.pill.accepted{background:var(--grn-bg);color:var(--grn)}.pill.rejected{background:var(--red-bg);color:var(--red)}.pill.needs_info{background:var(--amb-bg);color:var(--amb)}
+.main{padding:28px 32px}
+.main h2{font-size:22px;line-height:1.3;margin:6px 0 18px;letter-spacing:-.01em}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.vs>div{border-radius:12px;padding:14px 18px}.vs .said{background:#f3f2ee}.vs .found{background:var(--red-bg)}
+.vs .k{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin-bottom:4px}.vs .found .k{color:var(--red)}
+.vs .t{font-size:16.5px;font-weight:600;line-height:1.4}
+.sec{margin:20px 0 6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.why{color:#3b4252}
+.change{background:var(--brand-soft);border-radius:12px;padding:14px 18px}
+.change b{color:var(--brand)}
+.docbox{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.evtabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.evtabs button{padding:3px 11px;font-size:12.5px;border-radius:99px}.evtabs button.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand)}
+.docv{max-height:250px;overflow:auto;background:#fcfcfa}
+.dl{padding:6px 14px;border-bottom:1px solid #f0eee9;font-size:13.5px}.dl .id{font:600 11px ui-monospace,Menlo,monospace;color:var(--mute);margin-right:8px}
+.dl.cited{background:var(--hl);box-shadow:inset 3px 0 #d9a400}.dl.h{font-weight:650;background:#f5f3ee}
+.verified{color:var(--grn);font-size:13px;font-weight:600}.unverified{color:var(--red);font-size:13px;font-weight:600}
+.decide{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btns .acc{background:var(--grn);border-color:var(--grn);color:#fff;font-weight:600}.btns .rej{color:var(--red);border-color:#f0c9b8}
+.link{border:none;background:none;color:var(--brand);padding:0;font-size:13.5px;text-decoration:underline}
+textarea,input[type=number]{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin-top:6px}
+.small{font-size:13px;color:var(--mute)}
+table{width:100%;border-collapse:collapse}th,td{padding:12px 16px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.04em}td.n,th.n{text-align:right;white-space:nowrap}
+a{color:var(--brand)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.m{padding:22px}.m h3{margin:0;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}.m .big{font-size:34px;font-weight:700;margin:6px 0 2px;letter-spacing:-.02em}
+.m .d{color:var(--mute);font-size:13.5px}.m ul{margin:10px 0 0;padding-left:18px;font-size:13.5px;color:#3b4252}
+.banner{background:var(--amb-bg);color:#6b4a0c;border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:13.5px}
+.tr{padding:12px 20px;border-bottom:1px solid var(--line);font-size:14px}.tr code{font:13px ui-monospace,Menlo,monospace;background:#f3f2ee;padding:1px 6px;border-radius:5px}
+.tr pre{white-space:pre-wrap;word-break:break-word;background:#f7f6f3;border-radius:8px;padding:10px;font-size:12px;max-height:220px;overflow:auto}
+.welcome{padding:48px;text-align:center;max-width:760px;margin:30px auto}
+.welcome h2{font-size:26px;margin:0 0 10px;letter-spacing:-.02em}.welcome p{color:#3b4252;font-size:16px}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:26px 0;text-align:left}
+.how div{background:#f7f6f3;border-radius:12px;padding:14px 16px;font-size:14px}.how b{display:block;margin-bottom:2px}
+.empty{padding:50px;text-align:center;color:var(--mute)}
+@media(max-width:980px){.review,.hero,.how,.steps,.vs{grid-template-columns:1fr;display:grid}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div><h1>Insights: price impact, costs and results</h1><div class="sub" id="dealsub"></div></div>
+  <div class="sp"></div>
+  <span class="small" id="runinfo"></span>
+  <a href="/" style="text-decoration:none"><button class="primary" type="button">← Back to demo</button></a>
+</div>
+<div class="wrap">
+    <div class="hero" id="hero"></div>
+  <div class="tabs" id="tabs">
+    <button data-t="bridge">Price bridge</button><button data-t="biz">Business case</button><button data-t="table">All findings</button>
+    <button data-t="trace">How the agent worked</button><button data-t="score">Scorecard</button>
+  </div>
+  <div id="main"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=k=>k==null?'–':(k<0?'-':'')+'$'+(Math.abs(k)/1000).toFixed(1)+'M';
+const signed=k=>k==null?'–':(k>0?'+':'')+money(k);
+const cls=k=>k<0?'neg':k>0?'pos':'';
+const ADJL={base_revenue:'Yearly sales',base_ebitda:'Yearly profit (EBITDA)',net_debt:'Debt owed',growth:'Growth rate'};
+const adjFmt=(a,v)=>a.type==='growth'?(v*100).toFixed(1)+'% a year':money(v);
+const STL={pending:'Waiting for you',accepted:'Accepted',rejected:'Rejected',needs_info:'Needs info'};
+let S={tab:'bridge',findings:[],sel:null,val:null,deal:null,docCache:{},evIdx:0,opened:{},showNote:false,showOvr:false};
+
+async function api(p,o){const r=await fetch(p,o);if(!r.ok){let m=r.statusText;try{m=(await r.json()).detail||m}catch{}throw new Error(m)}return r.json()}
+async function refresh(){
+  S.deal=await api('/api/deal');S.findings=await api('/api/findings');S.val=await api('/api/valuation');
+  
+  render();
+}
+function chrome(){
+  const d=S.deal,r=d.run,n=S.findings.length,pend=S.findings.filter(f=>f.status==='pending').length;
+  $('#dealsub').textContent=`${d.name} · buying ${d.target}`;
+  $('#runinfo').textContent=r?(r.mode==='live'?`Claude ran in ${(r.seconds||0).toFixed(0)}s`:'Offline demo run'):'';
+  const v=S.val,acc=S.findings.filter(f=>f.status==='accepted').length;
+  $('#hero').innerHTML=`
+    <div><div class="l">Seller's asking value for the equity</div><div class="v">${money(v.seller.equity_value)}</div><div class="s">Based on the seller's own numbers</div></div>
+    <div><div class="l">Value after your accepted findings</div><div class="v">${money(v.revised.equity_value)}</div><div class="s">${acc} accepted · ${pend} waiting for you</div></div>
+    <div><div class="l">Difference</div><div class="v ${cls(v.delta_equity)}">${signed(v.delta_equity)}</div><div class="s">${v.delta_equity===0?'Nothing changes until you accept a finding':Math.abs(v.delta_equity/v.seller.equity_value*100).toFixed(0)+'% below the seller\'s number'}</div></div>`;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
+}
+function render(){chrome();({bridge:rBridge,biz:rBiz,table:rTable,trace:rTrace,score:rScore})[S.tab]()}
+
+function welcome(){
+  $('#main').innerHTML=`<div class="card welcome"><h2>Nothing to show yet</h2><p>Run the investigation and review a few findings in the demo. The price impact, costs and results will appear here.</p><a href="/"><button class="primary">Go to the demo</button></a></div>`}
+
+function rBridge(){
+  if(!S.findings.length)return welcome();
+  const v=S.val,steps=v.bridge,seller=v.seller.equity_value;
+  const cols=[{label:'Seller\'s value',val:seller,kind:'total'},...steps.map(s=>({label:({base_revenue:'Yearly sales',base_ebitda:'Yearly profit',net_debt:'Debt owed',growth:'Growth rate'})[s.type]||s.type,val:s.delta,kind:'delta'})),{label:'After your review',val:v.revised.equity_value,kind:'total'}];
+  const W=1100,H=330,pad=50,top=30,bot=60,cw=Math.min(110,(W-2*pad)/cols.length-16),max=seller*1.05;
+  const y=x=>top+(H-top-bot)*(1-x/max);let run=seller,out='';
+  cols.forEach((c,i)=>{const x=pad+i*((W-2*pad)/cols.length)+8;let y0,y1,fill;
+    if(c.kind==='total'){y0=y(c.val);y1=y(0);fill=i===0?'#9aa5c4':'#26428b'}
+    else{const a=run,b=run+c.val;y0=y(Math.max(a,b));y1=y(Math.min(a,b));fill=c.val<0?'#c2410c':'#15803d';run=b}
+    out+=`<rect x="${x}" y="${y0}" width="${cw}" height="${Math.max(2,y1-y0)}" rx="4" fill="${fill}"/>
+      <text x="${x+cw/2}" y="${y0-8}" text-anchor="middle" font-size="13" font-weight="600" fill="#1d2433">${c.kind==='total'?money(c.val):signed(c.val)}</text>
+      <text x="${x+cw/2}" y="${H-34}" text-anchor="middle" font-size="12" fill="#6b7280">${esc(c.label)}</text>`});
+  $('#main').innerHTML=`<div class="card" style="padding:26px"><h3 style="margin:0 0 4px">From the seller's price to yours</h3>
+   <div class="small" style="margin-bottom:10px">Each bar is a finding you accepted, applied in order.${steps.length?'':' Accept findings on the Review tab and they will appear here.'}</div>
+   <svg viewBox="0 0 ${W} ${H}" width="100%">${out}</svg></div>`;
+}
+async function rBiz(){
+  const cfg=await api('/api/config'),m=S.findings.length?await api('/api/metrics'):null,v=S.val;
+  const live=m&&m.time_and_roi.tokens.input>0, tin=live?m.time_and_roi.tokens.input:cfg.assumed_tokens_in, tout=live?m.time_and_roi.tokens.output:cfg.assumed_tokens_out;
+  const apiCost=tin/1e6*cfg.price_per_mtok_input_usd+tout/1e6*cfg.price_per_mtok_output_usd;
+  const protect=-v.delta_equity, nacc=S.findings.filter(f=>f.status==='accepted').length;
+  const D={deals:24,size:50,prot:1,manual:cfg.baseline_manual_hours,review:1.5,rate:cfg.analyst_hourly_cost_usd,fee:0.05};
+  const demoPct=v.seller.equity_value>0&&protect>0?(protect/v.seller.equity_value*100).toFixed(0):null;
+  $('#main').innerHTML=`
+  <div class="grid" style="margin-bottom:16px">
+   <div class="card m"><h3>Price protection on this deal</h3><div class="big ${protect>0?'pos':''}">${protect>0?money(protect):'$0.0M'}</div>
+     <div class="d">${protect>0?`Less to pay (${demoPct}% below the ask), from ${nacc} finding${nacc>1?'s':''} you accepted. This is a built example with planted problems, so treat it as an illustration.`:'Accept findings on the Review tab to see how much overpayment the copilot helped avoid.'}</div></div>
+   <div class="card m"><h3>Analyst time per deal</h3><div class="big" id="b_time"></div><div class="d">Instead of days of cross-checking documents by hand, the analyst reviews a ranked list with proof attached.</div></div>
+   <div class="card m"><h3>Labor cost per deal</h3><div class="big" id="b_cost"></div><div class="d">AI cost is about <b>$${apiCost.toFixed(2)}</b> per deal (${tin.toLocaleString()} in / ${tout.toLocaleString()} out tokens${live?', measured':', assumed'}). The rest is analyst review time.</div></div>
+  </div>
+  <div class="card" style="padding:26px;margin-bottom:16px"><h3 style="margin:0 0 4px">The business case for a buyer's firm</h3>
+   <div class="small" style="margin-bottom:16px">Saving analyst hours is the small part. The big value is not overpaying. The default assumes the copilot protects only <b>1%</b> of deal price. Change any number, and replace these assumptions with evidence from your user tests.</div>
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px">
+    ${[['deals','Deals reviewed per year'],['size','Average deal price ($M)'],['prot','Price protected (% of deal price)'],['manual','Hours per deal by hand'],['review','Hours per deal with copilot'],['rate','Analyst cost per hour ($)'],['fee','Fee you charge (% of deal price)']].map(([k,l])=>`<div><label class="small">${l}</label><input type="number" step="any" id="in_${k}" value="${D[k]}"></div>`).join('')}
+   </div>
+   <div class="grid" style="margin-top:20px" id="out"></div></div>
+  <div class="card" style="padding:26px"><h3 style="margin:0 0 10px">Why a buyer can trust it</h3>
+   <div class="how" style="margin:0">
+    <div><b>The human decides</b>The agent has no way to accept a finding or change the price. Enforced in code.</div>
+    <div><b>Every claim has proof</b>Quotes must appear word for word in the source or the finding is rejected.</div>
+    <div><b>Math is exact</b>All numbers come from a financial model, never from AI guesswork.</div></div>
+   <div class="how" style="margin:14px 0 0">
+    <div><b>Easy to fix mistakes</b>Reject, ask for more info, or type your own number and watch the price update.</div>
+    <div><b>Doesn't cry wolf</b>Tested on harmless differences it should leave alone. See the Scorecard.</div>
+    <div><b>Full audit trail</b>Every step, decision and note is recorded.</div></div></div>`;
+  const calc=()=>{const g=k=>+$('#in_'+k).value||0,deals=g('deals'),size=g('size')*1e6,prot=g('prot')/100,manual=g('manual'),rev=g('review'),rate=g('rate'),feeP=g('fee')/100;
+    const hoursSaved=deals*(manual-rev),labor=hoursSaved*rate,protVal=deals*size*prot,feePerDeal=size*feeP,feeYr=deals*feePerDeal;
+    const benefit=labor+protVal,back=feeYr>0?benefit/feeYr:null,margin=feePerDeal>0?(feePerDeal-apiCost)/feePerDeal:null;
+    $('#b_time').textContent=`${manual}h → ${rev}h`;$('#b_cost').textContent=`$${Math.round(manual*rate).toLocaleString()} → $${Math.round(rev*rate+apiCost).toLocaleString()}`;
+    const C=(h,b,d)=>`<div class="card m" style="background:#faf9f6"><h3>${h}</h3><div class="big">${b}</div><div class="d">${d}</div></div>`,K=x=>x>=1e9?'$'+(x/1e9).toFixed(1)+'B':x>=1e6?'$'+(x/1e6).toFixed(1)+'M':'$'+Math.round(x).toLocaleString();
+    $('#out').innerHTML=C('Price protected per year',K(protVal),`${(prot*100).toFixed(1)}% of ${K(deals*size)} in deals reviewed`)
+     +C('Analyst labor saved per year',K(labor),`${Math.round(hoursSaved).toLocaleString()} hours freed (${manual>0?((1-rev/manual)*100).toFixed(0):0}%)`)
+     +C('Buyer return per $1 of fees',back==null?'–':'$'+back.toFixed(0),`${K(benefit)} of value for ${K(feeYr)} in fees`)
+     +C('Fee per deal',K(feePerDeal),`${(feeP*100).toFixed(2)}% of deal price, priced against the value delivered`)
+     +C('Your revenue per client per year',K(feeYr),`${deals} deals a year`)
+     +C('Margin on AI cost only',margin==null?'–':(margin*100).toFixed(1)+'%',`${K(feePerDeal)} fee vs $${apiCost.toFixed(2)} AI cost, before hosting, support and sales`)};
+  document.querySelectorAll('[id^=in_]').forEach(i=>i.oninput=calc);calc();
+}
+function rTable(){
+  if(!S.findings.length)return welcome();
+  $('#main').innerHTML=`<div class="card"><table><thead><tr><th>Finding</th><th>Seller says</th><th>Records show</th><th>Priority</th><th class="n">Impact alone</th><th>Status</th></tr></thead><tbody>
+   ${S.findings.map(f=>`<tr><td><a href="#" data-id="${f.id}"><b>${esc(f.title)}</b></a><div class="small">${esc(f.workstream)} · sources ${f.evidence.map(e=>esc(e.passage_id)).join(', ')}</div></td>
+   <td>${esc(f.seller_claim)}</td><td>${esc(f.evidence_shows)}</td><td><span class="dot ${f.severity}">${f.severity}</span></td>
+   <td class="n ${cls(f.impact_equity)}">${f.adjustment?signed(f.impact_equity):'Risk only'}</td><td><span class="pill ${f.status}">${STL[f.status]}</span></td></tr>`).join('')}</tbody></table></div>
+   <div class="small" style="margin-top:10px">"Impact alone" tests each finding by itself against the seller's case. They don't add up exactly because the valuation is not a straight sum. The Price bridge applies accepted findings together.</div>`;
+  document.querySelectorAll('td a').forEach(a=>a.onclick=e=>{e.preventDefault();location.href='/'});
+}
+async function rTrace(){
+  const t=await api('/api/trace');
+  $('#main').innerHTML=t.length?`<div class="card">${t.map(x=>x.kind==='tool'?`<div class="tr"><code>${esc(x.name)}</code> <span class="small">${esc(JSON.stringify(x.payload.args).slice(0,120))}</span><details><summary class="small" style="cursor:pointer;color:var(--brand)">See result</summary><pre>${esc(JSON.stringify(x.payload.result,null,1).slice(0,2500))}</pre></details></div>`
+    :`<div class="tr" style="background:#faf9f6"><b>Agent note:</b> ${esc(x.payload.text)}</div>`).join('')}</div>`:welcome();
+}
+async function rScore(){
+  if(!S.findings.length)return welcome();
+  const m=await api('/api/metrics'),d=m.detection,f=m.financial_accuracy,t=m.traceability,h=m.human_intervention,r=m.time_and_roi,pc=x=>x==null?'–':Math.round(x*100)+'%';
+  const fast=h.mean_review_seconds!=null&&h.mean_review_seconds<15;
+  $('#main').innerHTML=`${m.run.mode==='offline'?'<div class="banner"><b>This run used the offline demo, which is not an AI.</b> It is a set of fixed rules that lets the app work without an API key. Its scores show the app works, not that Claude can do the job. Run in Live mode for real results.</div>':''}
+  ${fast?'<div class="banner"><b>Reviews averaged under 15 seconds.</b> That looks like clicking through, not reading. Time and ROI numbers only mean something when analysts read the evidence.</div>':''}
+  <div class="grid">
+   <div class="card m"><h3>Time saved</h3><div class="big">${pc(r.time_saved_pct)}</div><div class="d">${r.hours_saved} hours less than doing it by hand</div><ul><li>Manual estimate: ${r.manual_hours_assumed} hours (an assumption)</li><li>Agent run: ${r.agent_minutes} min</li><li>Your review: ${r.review_minutes} min (${esc(r.review_basis)})</li></ul></div>
+   <div class="card m"><h3>Financial accuracy</h3><div class="big">${f.numeric_inputs_correct} of ${f.numeric_inputs_total}</div><div class="d">numbers matched the answer key</div><ul><li>Revised enterprise value ${money(f.revised_ev)} vs correct ${money(f.expected_ev)} (${(f.ev_error_pct*100).toFixed(1)}% off)</li></ul></div>
+   <div class="card m"><h3>Cost and ROI</h3><div class="big">$${Math.round(r.cost_manual_usd-r.cost_with_ai_usd).toLocaleString()}</div><div class="d">saved per deal · ${r.roi_multiple}x return</div><ul><li>By hand: $${r.cost_manual_usd} · With AI: $${r.cost_with_ai_usd}</li><li>API cost: $${r.api_cost_usd} (${r.tokens.input.toLocaleString()} tokens in, ${r.tokens.output.toLocaleString()} out)</li></ul></div>
+   <div class="card m"><h3>Human involvement</h3><div class="big">${h.decided} of ${t.findings}</div><div class="d">findings decided by you</div><ul><li>Accepted ${h.accepted} · Rejected ${h.rejected} · Need info ${h.needs_info}</li><li>You changed the agent's number ${h.edited} times</li><li>Problems you added that the agent missed: ${h.analyst_added}</li><li>Re-checks you asked for: ${h.rechecks} (${h.rechecks_changed} led to a revised finding)</li><li>Average time per decision: ${h.mean_review_seconds??'–'} s</li></ul></div>
+   <div class="card m"><h3>False alarms and misses</h3><div class="big">${d.false_positives} false · ${d.missed.length} missed</div><div class="d">found ${d.true_positives} of ${d.issues_total} real problems</div><ul><li>Harmless differences wrongly flagged: ${d.decoys_flagged.length} of ${d.decoys_total}</li>${d.missed.map(x=>`<li class="neg">Missed: ${esc(x)}</li>`).join('')}</ul></div>
+   <div class="card m"><h3>Traceable to the documents</h3><div class="big">${pc(t.traceable_pct)}</div><div class="d">${t.verified} of ${t.evidence_items} quotes found word for word in the source</div><ul><li>Findings backed by 2+ documents: ${t.findings_with_2plus_sources} of ${t.findings}</li></ul></div>
+  </div>`;
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;render()});
+refresh();
+</script>
+</body>
+</html>

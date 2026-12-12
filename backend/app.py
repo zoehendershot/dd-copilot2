@@ -42,6 +42,53 @@ def investigate(req: Investigate):
     except Exception as e: raise HTTPException(500, f"agent run failed: {e}")
     return {"findings": ranked(), "run": store.latest_run(DEAL)}
 
+class NewFinding(BaseModel):
+    title: str
+    seller_claim: str = ""
+    evidence_shows: str = ""
+    doc_id: str
+    quote: str
+    severity: str = "High"
+    adjustment_type: str | None = None
+    adjustment_value: float | None = None
+
+class Recheck(BaseModel):
+    note: str
+    mode: str = "auto"
+
+@app.post("/api/findings")
+def add_missed_finding(n: NewFinding):
+    """Analyst adds a problem the agent missed. The quote must appear verbatim in the chosen document."""
+    run = store.latest_run(DEAL)
+    if not run: raise HTTPException(400, "Run the investigation first.")
+    if not n.title.strip(): raise HTTPException(400, "Give the finding a short title.")
+    room = DataRoom(DEAL)
+    if n.doc_id not in room.docs: raise HTTPException(400, "Unknown document.")
+    pid = room.find_quote(n.doc_id, n.quote)
+    if not pid: raise HTTPException(400, "That text was not found word for word in the selected document. Copy it exactly from the document.")
+    adj, impact = None, None
+    if n.adjustment_type:
+        if n.adjustment_type not in ("base_revenue", "base_ebitda", "net_debt", "growth") or n.adjustment_value is None:
+            raise HTTPException(400, "Pick what to change and give a number.")
+        adj = dict(type=n.adjustment_type, mode="set", value=float(n.adjustment_value))
+        impact = fin.revised_valuation([adj])["delta_equity"]
+    data = dict(source="analyst", title=n.title.strip(), workstream="Added by analyst", severity=n.severity if n.severity in SEV else "High", confidence=1.0,
+                summary=n.evidence_shows.strip() or n.title.strip(), seller_claim=n.seller_claim.strip(), evidence_shows=n.evidence_shows.strip(),
+                evidence=[dict(doc_id=n.doc_id, passage_id=pid, quote=n.quote.strip(), verified=True)], adjustment=adj, impact_equity=impact,
+                question_for_management="")
+    fid = store.add_finding(run["id"], DEAL, data, status="accepted", note="Added by the analyst: the agent missed this.")
+    return {"id": fid}
+
+@app.post("/api/findings/{fid}/recheck")
+def recheck(fid: int, r: Recheck):
+    if not r.note.strip(): raise HTTPException(400, "Tell the agent what to look at again.")
+    f = store.get_finding(fid)
+    if not f: raise HTTPException(404)
+    if f.get("source") == "analyst": raise HTTPException(400, "You added this one yourself.")
+    if r.mode == "live" and not os.environ.get("ANTHROPIC_API_KEY"): raise HTTPException(400, "ANTHROPIC_API_KEY not set.")
+    try: return agent.recheck(DEAL, fid, r.note.strip(), mode=r.mode)
+    except Exception as e: raise HTTPException(500, f"re-check failed: {e}")
+
 @app.get("/api/findings")
 def findings(): return ranked()
 
@@ -90,6 +137,9 @@ def trace():
 
 @app.get("/api/metrics")
 def metrics(): return score(DEAL)
+
+@app.get("/insights")
+def insights(): return FileResponse(ROOT / "frontend" / "insights.html")
 
 @app.get("/")
 def index(): return FileResponse(ROOT / "frontend" / "index.html")

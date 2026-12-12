@@ -66,7 +66,15 @@ Six planted issues and three decoys the agent must NOT flag (answer key in `data
 
 Seller-case equity value is $118.9M; with all five numeric adjustments it drops to about $70M. The revenue restatement itself has no DCF effect because the model is EBITDA-driven (the UI says so).
 
-## Business case tab (for the pitch)
+## Two pages
+- **`/` (the demo)**: only the review flow. Run the investigation, read each finding (seller says vs records show, with proof), accept, reject or ask for more info. No financials on screen. Add `?mode=offline` to force the no-AI demo.
+- **`/insights` (behind the scenes)**: price bridge, business case calculator, scorecard, summary table and the agent's activity log. Use it for the pitch and process book, not the live demo.
+
+## Repairing the agent's mistakes
+- **Add a finding the agent missed** (link under the finding list): give a title, pick the document, and paste the exact quote. The quote is checked word for word against the document, so your finding has the same proof standard as the agent's. You can optionally set a number (profit, debt, sales, growth), and the price updates. Findings you add are shown as "Added by you", counted separately on the Scorecard, and never counted toward the agent's accuracy.
+- **Ask the agent to re-check this** (under the decision buttons): type what to look at again. In live mode Claude re-investigates with its tools and either explains why the finding stands or revises it, in which case the finding goes back to your queue as pending, with the old version kept. In offline mode it only re-verifies the quotes and says so. The agent still cannot accept anything.
+
+## Business case (on /insights, for the pitch)
 An editable calculator: price protection per year (default assumes only 1% of deal price), analyst hours saved, a value-based fee (default 0.05% of deal price), buyer return per $1 of fees, and margin on AI cost. Every default is an assumption. The deal in the demo has planted problems, so its 21% price drop is an illustration, not a forecast. Replace the defaults with evidence from your user tests before presenting.
 
 ## Test metrics (Test metrics tab, `python -m evals.run`)

@@ -17,7 +17,8 @@ def match(finding, gt_items):
     return best
 
 def score(deal_id="vertex"):
-    gt, run, fs = _gt(deal_id), store.latest_run(deal_id), store.findings(deal_id)
+    gt, run, allf = _gt(deal_id), store.latest_run(deal_id), store.findings(deal_id)
+    fs = [f for f in allf if f.get("source") != "analyst"]      # score the AGENT only; analyst-added findings are reported separately
     if not run: return {"error": "no run yet"}
     room = DataRoom(deal_id)
     issues = [g for g in gt["issues"] if g["type"] == "issue"]
@@ -60,7 +61,8 @@ def score(deal_id="vertex"):
     decided = [f for f in fs if f["status"] != "pending"]
     acc = [f for f in decided if f["status"] == "accepted"]
     human = dict(decided=len(decided), accepted=len(acc), rejected=sum(f["status"] == "rejected" for f in decided),
-        needs_info=sum(f["status"] == "needs_info" for f in decided), edited=sum(f.get("override_value") is not None for f in decided),
+        needs_info=sum(f["status"] == "needs_info" for f in decided),
+        analyst_added=len(allf) - len(fs), rechecks=sum(bool(f.get("recheck")) for f in fs), rechecks_changed=sum(bool((f.get("recheck") or {}).get("changed")) for f in fs), edited=sum(f.get("override_value") is not None for f in decided),
         accept_rate=round(len(acc) / len(decided), 3) if decided else None,
         edit_rate=round(sum(f.get("override_value") is not None for f in decided) / len(decided), 3) if decided else None,
         mean_review_seconds=round(sum(f["review_seconds"] or 0 for f in decided) / len(decided), 1) if decided else None)

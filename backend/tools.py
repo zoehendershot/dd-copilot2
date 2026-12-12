@@ -33,6 +33,14 @@ class DataRoom:
         if self._norm(quote) not in self._norm(text): return False, f"quote not found verbatim in {passage_id}; passage reads: {text}"
         return True, "ok"
 
+    def find_quote(self, doc_id, quote):
+        """Return the passage id whose text contains the quote verbatim, else None."""
+        q = self._norm(quote)
+        if len(q) < 8: return None
+        for pid, txt in self.passages.get(doc_id, {}).items():
+            if q in self._norm(txt): return pid
+        return None
+
     def search(self, query, k=6):
         terms = [t for t in re.findall(r"[a-z0-9%$]+", query.lower()) if len(t) > 2]
         scored = []
@@ -69,8 +77,8 @@ TOOL_SCHEMAS = [
 ]
 
 class ToolBox:
-    def __init__(self, room: DataRoom, run_id: int, deal_id: str, store):
-        self.room, self.run_id, self.deal_id, self.store = room, run_id, deal_id, store
+    def __init__(self, room: DataRoom, run_id: int, deal_id: str, store, replace_id=None):
+        self.room, self.run_id, self.deal_id, self.store, self.replace_id = room, run_id, deal_id, store, replace_id
         self.saved = []
 
     def call(self, name, args):
@@ -106,6 +114,12 @@ class ToolBox:
             adjustment = adj
         data = dict(seller_claim=seller_claim, evidence_shows=evidence_shows, title=title, workstream=workstream, severity=severity, confidence=round(float(confidence), 2), summary=summary,
                     evidence=checked, adjustment=adjustment, impact_equity=impact, question_for_management=question_for_management)
-        fid = self.store.add_finding(self.run_id, self.deal_id, data)
+        if self.replace_id:   # analyst asked for a re-check: revise in place, keep the old version for comparison
+            old = self.store.get_finding(self.replace_id)
+            data["revisions"] = (old.get("revisions") or []) + [{k: old.get(k) for k in ("title", "summary", "seller_claim", "evidence_shows", "adjustment", "severity", "confidence")}]
+            data["recheck"] = old.get("recheck")
+            self.store.replace_finding(self.replace_id, data); fid = self.replace_id
+        else:
+            fid = self.store.add_finding(self.run_id, self.deal_id, data)
         self.saved.append(fid)
         return {"saved": True, "finding_id": fid, "standalone_equity_impact": impact}

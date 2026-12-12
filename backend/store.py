@@ -38,10 +38,30 @@ def log(run_id, kind, name, payload):
     with _lock, conn() as c:
         c.execute("INSERT INTO trace(run_id,ts,kind,name,payload) VALUES(?,?,?,?,?)", (run_id, time.time(), kind, name, json.dumps(payload, default=str)))
 
-def add_finding(run_id, deal_id, data):
+def add_finding(run_id, deal_id, data, status="pending", note=None):
     with _lock, conn() as c:
-        cur = c.execute("INSERT INTO findings(run_id,deal_id,data) VALUES(?,?,?)", (run_id, deal_id, json.dumps(data)))
+        cur = c.execute("INSERT INTO findings(run_id,deal_id,data,status,decision_note) VALUES(?,?,?,?,?)", (run_id, deal_id, json.dumps(data), status, note))
         return cur.lastrowid
+
+def get_finding(fid):
+    with _lock, conn() as c:
+        r = c.execute("SELECT * FROM findings WHERE id=?", (fid,)).fetchone()
+    return _row(r) if r else None
+
+def replace_finding(fid, data):
+    """Agent revised a finding after an analyst re-check request: new content, back to the analyst's queue."""
+    with _lock, conn() as c:
+        c.execute("UPDATE findings SET data=?,status='pending',override_value=NULL,review_seconds=NULL,decided_at=NULL WHERE id=?", (json.dumps(data), fid))
+
+def patch_finding(fid, **kv):
+    with _lock, conn() as c:
+        r = c.execute("SELECT data FROM findings WHERE id=?", (fid,)).fetchone()
+        d = json.loads(r["data"]); d.update(kv)
+        c.execute("UPDATE findings SET data=? WHERE id=?", (json.dumps(d), fid))
+
+def add_usage(run_id, inp, out, cost):
+    with _lock, conn() as c:
+        c.execute("UPDATE runs SET input_tokens=input_tokens+?,output_tokens=output_tokens+?,cost_usd=cost_usd+? WHERE id=?", (inp, out, cost, run_id))
 
 def _row(r):
     d = json.loads(r["data"]); d.update(id=r["id"], run_id=r["run_id"], status=r["status"], decision_note=r["decision_note"],

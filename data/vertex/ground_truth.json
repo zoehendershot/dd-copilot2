@@ -1,0 +1,23 @@
+{
+  "deal_id": "vertex",
+  "note": "Answer key used ONLY by evals. The agent has no tool that can read this file.",
+  "issues": [
+    {"gt_id": "GT1", "label": "Revenue overstated: prepayments (deferred revenue) counted as revenue", "type": "issue",
+     "anchors": ["MGT-01", "CIM-02"], "adjustment": {"type": "base_revenue", "value": 46100, "tolerance": 50}},
+    {"gt_id": "GT2", "label": "Legal add-back is recurring, not one-time", "type": "issue",
+     "anchors": ["CIM-07", "MGT-04"], "adjustment": {"type": "base_ebitda", "value": 8450, "tolerance": 50}},
+    {"gt_id": "GT3", "label": "Customer concentration contradicts CIM (Cirrus Cloud 22%)", "type": "issue",
+     "anchors": ["CIM-04"], "adjustment": null},
+    {"gt_id": "GT4", "label": "Change-of-control termination right on largest customer", "type": "issue",
+     "anchors": ["CON-03"], "adjustment": null},
+    {"gt_id": "GT5", "label": "Finance leases omitted from net debt", "type": "issue",
+     "anchors": ["NTS-03", "CIM-11"], "adjustment": {"type": "net_debt", "value": 5700, "tolerance": 50}},
+    {"gt_id": "GT6", "label": "Projected 18% growth vs ~9% historical", "type": "issue",
+     "anchors": ["CIM-03", "VAL-03"], "adjustment": {"type": "growth", "value": 0.09, "tolerance": 0.015}},
+    {"gt_id": "D1", "label": "DECOY: owner compensation add-back is supported by Note 5", "type": "decoy", "anchors": ["CIM-08", "NTS-02"], "adjustment": null},
+    {"gt_id": "D2", "label": "DECOY: $20K cash difference is a reconciled outstanding check", "type": "decoy", "anchors": ["MGT-03"], "adjustment": null},
+    {"gt_id": "D3", "label": "DECOY: $2K D&A difference is rounding", "type": "decoy", "anchors": ["CIM-10", "NTS-05"], "adjustment": null}
+  ],
+  "expected_revised_enterprise_value": 75805,
+  "expected_revised_equity_value": 70105
+}

@@ -1,0 +1,13 @@
+{
+  "live_model": "claude-sonnet-5-5",
+  "max_agent_turns": 30,
+  "price_per_mtok_input_usd": 3.0,
+  "price_per_mtok_output_usd": 15.0,
+  "price_note": "VERIFY against current Anthropic pricing page before presenting ROI numbers.",
+  "baseline_manual_hours": 14,
+  "baseline_note": "ASSUMPTION: hours a junior analyst needs to cross-check this 7-document data room by hand. Replace with the number from your user-testing session.",
+  "analyst_hourly_cost_usd": 85,
+  "assumed_tokens_in": 90000,
+  "assumed_tokens_out": 12000,
+  "tokens_note": "ASSUMPTION used until a live run records real token counts. Replace with your measured numbers."
+}

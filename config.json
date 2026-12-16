@@ -1,9 +1,9 @@
 {
   "live_model": "claude-sonnet-5-5",
   "max_agent_turns": 30,
-  "price_per_mtok_input_usd": 3.0,
-  "price_per_mtok_output_usd": 15.0,
-  "price_note": "VERIFY against current Anthropic pricing page before presenting ROI numbers.",
+  "price_per_mtok_input_usd": 2.0,
+  "price_per_mtok_output_usd": 10.0,
+  "price_note": "Claude Sonnet 5.5: $2 input / $10 output per million tokens (platform.claude.com/docs/en/about-claude/pricing, checked Dec 14 2026).",
   "baseline_manual_hours": 14,
   "baseline_note": "ASSUMPTION: hours a junior analyst needs to cross-check this 7-document data room by hand. Replace with the number from your user-testing session.",
   "analyst_hourly_cost_usd": 85,

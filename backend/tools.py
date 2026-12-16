@@ -61,6 +61,11 @@ TOOL_SCHEMAS = [
   "input_schema": {"type": "object", "properties": {"op": {"type": "string"}, "values": {"type": "array", "items": {"type": "number"}}}, "required": ["op", "values"]}},
  {"name": "run_valuation", "description": "Run the DCF engine on the seller case with optional overrides (what-if). Overrides keys: base_revenue, base_ebitda, growth, net_debt, wacc. Returns EV and equity value in USD thousands.",
   "input_schema": {"type": "object", "properties": {"overrides": {"type": "object"}}}},
+ {"name": "report_coverage", "description": "Call ONCE, right before you finish. Report honestly on every category you were expected to cover. A category you did not look at must be 'not_checked'. Your report is cross-checked against which documents you actually opened.",
+  "input_schema": {"type": "object", "properties": {"items": {"type": "array", "items": {"type": "object", "properties": {
+     "category": {"type": "string", "enum": ["revenue", "addbacks", "customers", "contracts", "debt", "projections", "small_gaps"]},
+     "status": {"type": "string", "enum": ["issue_found", "checked_clear", "not_checked"]},
+     "note": {"type": "string", "description": "One plain-English line, e.g. what you compared and what you concluded."}}, "required": ["category", "status", "note"]}}}, "required": ["items"]}},
  {"name": "save_finding", "description": "Save one finding for analyst review. Every evidence item must quote the cited passage VERBATIM or the save is rejected. Include an adjustment only when the finding implies a specific change to a valuation input.",
   "input_schema": {"type": "object", "properties": {
      "title": {"type": "string"},
@@ -98,6 +103,11 @@ class ToolBox:
     def t_run_valuation(self, overrides=None):
         a = fin.apply_adjustments([{"type": k, "value": v} for k, v in (overrides or {}).items() if k in fin.Assumptions.__dataclass_fields__])
         r = fin.dcf(a); return {k: r[k] for k in ("enterprise_value", "equity_value", "ebitda_margin", "implied_ev_ebitda")}
+
+    def t_report_coverage(self, items):
+        from .coverage import IDS
+        bad = [i.get('category') for i in items if i.get('category') not in IDS]
+        return {'recorded': len(items), 'unknown_categories': bad, 'missing': [c for c in IDS if c not in {i.get('category') for i in items}]}
 
     def t_save_finding(self, title, workstream, severity, confidence, summary, evidence, question_for_management, adjustment=None, seller_claim="", evidence_shows=""):
         if not evidence: return {"error": "at least one evidence item required"}

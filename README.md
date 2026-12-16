@@ -1,6 +1,6 @@
 # AI Due Diligence Copilot (prototype)
 
-An analyst opens a deal. An agent has already investigated the seller's data room and left a **ranked queue of findings**, each tied to the **exact passages** behind it. **The agent recommends; the analyst decides.** The revised valuation moves only when the analyst accepts a finding.
+An analyst opens a deal. An agent has already investigated the seller's data room and left a **ranked queue of findings**, each tied to the **exact passages** behind it. **The agent recommends; the analyst decides.** Nothing the agent suggests is applied until the analyst accepts it (the revised valuation is computed from accepted findings only).
 
 Course: DS 5320, P4 Agentic AI for the Workplace. Team: Zoe, Kylie, Tara, Teagan, Karina.
 
@@ -43,7 +43,7 @@ Human/agent boundary, enforced in code rather than by prompt:
 - All arithmetic and the DCF run in `backend/financial.py`.
 - Every tool call is logged (Agent trace tab). Analyst decisions, notes, overrides and review time are stored.
 
-Repairing inference errors: the analyst can reject with a reason, mark "needs more info" (the finding carries a question for management), or **override the agent's proposed number** and watch the valuation update.
+Repairing inference errors: the analyst can reject (a written reason is required and saved with the decision), mark "needs more info" (the finding carries a question for management), or **override the agent's proposed number** and watch the valuation update.
 
 ## The example: a fictional AI chip company for sale
 A buyer is considering Vertex Compute. The seller asks $118.9M, based on their own sales pitch. The agent checks that pitch against the audited records and the contracts, then the analyst decides what to believe. Every finding shows *Seller says* vs *Records show* in plain English, with the proof highlighted underneath.
@@ -67,39 +67,48 @@ Six planted issues and three decoys the agent must NOT flag (answer key in `data
 Seller-case equity value is $118.9M; with all five numeric adjustments it drops to about $70M. The revenue restatement itself has no DCF effect because the model is EBITDA-driven (the UI says so).
 
 ## Two pages
-- **`/` (the demo)**: only the review flow. Run the investigation, read each finding (seller says vs records show, with proof), accept, reject or ask for more info. No financials on screen. Add `?mode=offline` to force the no-AI demo.
-- **`/insights` (behind the scenes)**: price bridge, business case calculator, scorecard, summary table and the agent's activity log. Use it for the pitch and process book, not the live demo.
+- **`/` (the demo)**: the review flow. Run the investigation (the agent works on its own), read each finding (seller says vs records show, with proof), then accept, reject, ask for more info, override the agent's number, ask it to re-check, or add a problem it missed. Add `?mode=offline` to force the no-AI demo.
+- **`/insights`**: "What the agent did on its own" (every step it took) and "Results and failure cases" (misses, false alarms, coverage claims, proof coverage, accuracy, tokens and cost per run).
+
+## Ranking by financial materiality
+The queue is sorted by how many dollars a finding puts at stake, not by the agent's own severity label. For a finding that corrects a valuation input, `backend/materiality.py` re-runs the DCF in Python and measures the drop in equity value **on its own** as a share of the seller-case equity value: **Critical** 10% or more, **High** 5-10%, **Medium** 1-5%, **Low** under 1%. Findings with no dollar figure (a contract clause, or a revenue restatement that does not move an EBITDA-based valuation) are marked "not quantified" and ranked by the agent's severity within their tier. Each finding says why it ranks where it does. The model never assigns the dollar figure. Impacts are measured one at a time, so they overlap and do not add up.
+
+## Spotting what the agent did NOT find
+In a real deal there is no answer key, so a missed problem looks the same as a clean result. Two safeguards:
+- **"What the agent checked" panel** (demo page): before finishing, the agent must report on seven categories (revenue, add-backs, customers, contracts, debt, forecast, small differences) as *issue found*, *checked, nothing found* or *not checked*.
+- **The claims are cross-checked against the tool log** (`backend/coverage.py`). If it says it checked contracts but never opened the contract document, or says nothing about a category, or reports an issue but saved no finding, the row turns amber with the reason. The Results page counts these.
+
+This does not prove nothing was missed. It makes gaps visible so a person knows where to look, add a finding, or ask for a re-check. Another useful signal (not built): run the agent several times and treat disagreement between runs as a warning, as in our three live runs.
 
 ## Repairing the agent's mistakes
-- **Add a finding the agent missed** (link under the finding list): give a title, pick the document, and paste the exact quote. The quote is checked word for word against the document, so your finding has the same proof standard as the agent's. You can optionally set a number (profit, debt, sales, growth), and the price updates. Findings you add are shown as "Added by you", counted separately on the Scorecard, and never counted toward the agent's accuracy.
+- **Add a finding the agent missed** (link under the finding list): give a title, pick the document, and paste the exact quote. The quote is checked word for word against the document, so your finding has the same proof standard as the agent's. You can optionally set a number (profit, debt, sales, growth). Findings you add are shown as "Added by you", counted separately on the Results page, and never counted toward the agent's accuracy.
 - **Ask the agent to re-check this** (under the decision buttons): type what to look at again. In live mode Claude re-investigates with its tools and either explains why the finding stands or revises it, in which case the finding goes back to your queue as pending, with the old version kept. In offline mode it only re-verifies the quotes and says so. The agent still cannot accept anything.
 
-## Business case (on /insights, for the pitch)
-An editable calculator: price protection per year (default assumes only 1% of deal price), analyst hours saved, a value-based fee (default 0.05% of deal price), buyer return per $1 of fees, and margin on AI cost. Every default is an assumption. The deal in the demo has planted problems, so its 21% price drop is an illustration, not a forecast. Replace the defaults with evidence from your user tests before presenting.
+## Evaluation (`python -m evals.run --mode live --repeat 3`, shown on the Results page)
 
-## Test metrics (Test metrics tab, `python -m evals.run`)
-
-| Brief's metric | How it is measured |
+| What is measured | How |
 |---|---|
-| Time savings | agent runtime + analyst review time measured in the UI vs a manual baseline |
-| Financial accuracy | valuation inputs within tolerance of the answer key; revised EV error |
-| ROI / cost efficiency | API cost (from token usage) + analyst time vs manual cost |
-| Human intervention | accept / reject / needs-info / edited rates, seconds per decision |
-| False positives / risks | precision, recall, decoys flagged, missed issues |
-| Evidence traceability | every quote re-verified verbatim against the source docs |
+| Misses and false alarms | recall, precision, and whether the 3 harmless decoy differences were wrongly flagged |
+| Number accuracy | valuation inputs within tolerance of the hidden answer key; revised enterprise value error |
+| Proof behind each claim | every quote re-verified word for word against the source documents |
+| Human involvement | accepted, rejected, needs info, numbers overridden, problems added, re-checks requested |
+| Tokens and cost per run | token counts from the API response, priced from `config.json` |
 
-**Assumptions to replace before you present:** `baseline_manual_hours` (14), `analyst_hourly_cost_usd` (85) and token prices in `config.json` are placeholders. Take the manual baseline from your user-testing sessions and check current Anthropic pricing. The UI warns when average review time is under 15 s because that is click-through, not review.
+Prices in `config.json` are inputs, not facts: confirm current rates on Anthropic's pricing page before quoting costs. Three runs on one synthetic deal is a small sample, so treat results as suggestive. Per-claim tokens and time: `python -m evals.per_claim`.
 
-## Suggested next steps (beyond the minimum)
-
-1. Run `--mode live --repeat 5` and report mean and spread of recall, false positives and cost. Run-to-run variance is itself a finding.
-2. Compare Sonnet vs Haiku by changing `live_model` in `config.json`.
-3. Failure cases to try: delete the lease note (does it still invent one?), add a second decoy that looks like a real discrepancy, truncate a document, reword the CIM so keyword search misses.
-4. Have your two test users decide findings in the UI; use their review times for the time-savings and intervention numbers.
+## Try next
+1. Run `--mode live --repeat 5` and report the mean and spread of recall and false alarms. Run-to-run variance is itself a finding.
+2. Compare prompt versions or models (`live_model` in `config.json`) and record what worked and what failed.
+3. Failure cases to try: delete the lease note (does it invent one?), add a decoy that looks like a real discrepancy, reword the seller's claim so keyword search misses it.
 
 ## Limits
 
-Synthetic data and plain-text documents (no PDF/Excel parsing). Keyword search, no embeddings. Single deal, no auth, local only. Sensitivity grid is returned by `/api/valuation` but not yet charted.
+- The deal is synthetic and fictional. Documents are plain text, with no PDF or Excel parsing.
+- Search is keyword-based, with no embeddings.
+- The live agent is not consistent: in our three live runs it found 4 or 5 of the 6 planted problems, with no false alarms and every quote verified. A person must stay in the loop.
+- Offline mode is a rule-based stand-in, not an AI. It only exists so the app runs without an API key.
+- One deal, no login, local only. Anyone who can open the page can run the agent and spend API credits.
+- The re-check feature only reconsiders with the documents in the data room.
 
 ## Layout
 `backend/` agent, tools, DCF engine, API · `frontend/index.html` analyst UI · `data/vertex/` documents, answer key · `evals/` scoring and CLI · `tests/`

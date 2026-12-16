@@ -18,7 +18,8 @@ Rules:
 5. Do NOT flag items that the documents themselves reconcile or explain (rounding, timing differences, supported normalizations). Say so in your final message instead. A false alarm costs analyst time.
 6. Be calibrated: confidence is 0-1 and should drop when evidence is indirect. Put what you cannot resolve into question_for_management.
 7. Write seller_claim and evidence_shows as one plain-English line each, as if explaining to a smart friend with no finance background.
-8. Start with list_documents, read each document, then investigate. Finish with a short plain-text summary of what you checked and what you deliberately did not flag."""
+8. Before you finish, call report_coverage once for ALL seven categories (revenue, addbacks, customers, contracts, debt, projections, small_gaps). Say 'not_checked' for anything you did not actually examine. The report is cross-checked against the documents you opened, and a person relies on it to know what you did NOT cover.
+9. Start with list_documents, read each document, then investigate. Finish with a short plain-text summary of what you checked and what you deliberately did not flag."""
 
 def _cost(usage):
     return usage["input"] / 1e6 * CONFIG["price_per_mtok_input_usd"] + usage["output"] / 1e6 * CONFIG["price_per_mtok_output_usd"]
@@ -39,11 +40,11 @@ def run(deal_id: str, mode: str = "auto", client=None, model: str | None = None)
     return run_id
 
 # ---------------------------------------------------------------- live
-def _loop(tb, run_id, model, client, usage, msgs):
+def _loop(tb, run_id, model, client, usage, msgs, require=None):
     """Shared tool-use loop. Returns the agent's last plain-text message."""
     if client is None:
         import anthropic; client = anthropic.Anthropic()
-    last = ""
+    last, called, nudged = "", set(), False
     for turn in range(CONFIG["max_agent_turns"]):
         resp = client.messages.create(model=model, max_tokens=4096, system=SYSTEM_PROMPT, tools=TOOL_SCHEMAS, messages=msgs)
         usage["input"] += resp.usage.input_tokens; usage["output"] += resp.usage.output_tokens
@@ -52,15 +53,21 @@ def _loop(tb, run_id, model, client, usage, msgs):
         for b in resp.content:
             if b.type == "text" and b.text.strip(): last = b.text.strip(); store.log(run_id, "agent_text", "message", {"text": b.text})
             if b.type == "tool_use":
-                out = tb.call(b.name, b.input)
+                called.add(b.name); out = tb.call(b.name, b.input)
                 results.append({"type": "tool_result", "tool_use_id": b.id, "content": json.dumps(out)[:12000]})
-        if resp.stop_reason != "tool_use" or not results: return last
-        msgs.append({"role": "user", "content": results})
+        if results:                       # every tool_use must be answered by a tool_result, whatever the stop_reason
+            msgs.append({"role": "user", "content": results}); continue
+        if require and require not in called and not nudged:      # the agent forgot a mandatory step: ask once
+            nudged = True
+            store.log(run_id, "agent_text", "message", {"text": f"System reminder: {require} was not called."})
+            msgs.append({"role": "user", "content": f"You have not called {require} yet. Call it now for all seven categories (revenue, addbacks, customers, contracts, debt, projections, small_gaps), saying 'not_checked' for anything you did not examine. Do not save new findings unless you notice something you missed."})
+            continue
+        return last
     store.log(run_id, "agent_text", "message", {"text": "Stopped: max turns reached."})
     return last
 
 def _live(tb, run_id, deal_id, model, client, usage):
-    _loop(tb, run_id, model, client, usage, [{"role": "user", "content": f"Investigate deal '{deal_id}'. Save findings for analyst review."}])
+    _loop(tb, run_id, model, client, usage, [{"role": "user", "content": f"Investigate deal '{deal_id}'. Save findings for analyst review."}], require="report_coverage")
 
 KEYS = ("title", "summary", "seller_claim", "evidence_shows", "adjustment", "severity", "confidence")
 
@@ -193,4 +200,12 @@ def _offline(tb, run_id):
     if "outstanding vendor check" in P["04_management_report_q4"]["MGT-03"]: note(f"Cash differs by ${cd:,.0f}K between dashboard and audit; reconciled by an outstanding check. Not flagged.")
     dd = c("calculate", {"op": "diff", "values": [2050, 2048]})["result"]
     if "rounding" in P["06_notes_to_financials"]["NTS-05"].lower(): note(f"D&A differs by ${dd:,.0f}K; within the rounding tolerance in Note 9. Not flagged.")
+    c("report_coverage", {"items": [
+        dict(category="revenue", status="issue_found", note="Compared the pitch's revenue to the audited statements."),
+        dict(category="addbacks", status="issue_found", note="Legal add-back is recurring. Owner-compensation add-back is supported by Note 5."),
+        dict(category="customers", status="issue_found", note="Compared the seller's 10% claim to the customer ledger."),
+        dict(category="contracts", status="issue_found", note="Searched the customer contract for termination and change-of-control terms."),
+        dict(category="debt", status="issue_found", note="Compared the seller's net debt to the notes on other liabilities."),
+        dict(category="projections", status="issue_found", note="Compared forecast growth to the last two audited years."),
+        dict(category="small_gaps", status="checked_clear", note="Cash and depreciation differences are explained or within rounding.")]})
     note("Investigation complete. 6 findings saved for analyst review; 3 differences checked and deliberately not flagged.")

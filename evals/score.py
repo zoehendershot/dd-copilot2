@@ -1,7 +1,7 @@
 """Scores a run against the hidden answer key. Maps to the six test metrics in the project brief."""
 import json
 from pathlib import Path
-from backend import store, financial as fin
+from backend import store, coverage, financial as fin
 from backend.tools import DataRoom
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = json.load(open(ROOT / "config.json"))
@@ -78,5 +78,7 @@ def score(deal_id="vertex"):
         hours_saved=round(manual_h - with_ai_h, 2), time_saved_pct=round(1 - with_ai_h / manual_h, 3), api_cost_usd=round(run["cost_usd"], 4),
         cost_with_ai_usd=round(cost_ai, 2), cost_manual_usd=round(cost_manual, 2), roi_multiple=round((cost_manual - cost_ai) / cost_ai, 2),
         tokens=dict(input=run["input_tokens"], output=run["output_tokens"]), run_mode=run["mode"], note=CONFIG["baseline_note"])
-    return dict(run=dict(id=run["id"], mode=run["mode"], model=run["model"]), detection=detection, financial_accuracy=fin_acc,
+    cov = coverage.compute(deal_id)
+    cov_s = dict(categories=len(cov["categories"]), warnings=cov["warnings"], details=[c["warning"] for c in cov["categories"] if c["warning"]])
+    return dict(coverage=cov_s, run=dict(id=run["id"], mode=run["mode"], model=run["model"]), detection=detection, financial_accuracy=fin_acc,
                 traceability=trace, human_intervention=human, time_and_roi=roi)

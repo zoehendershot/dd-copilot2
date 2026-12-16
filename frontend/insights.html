@@ -83,16 +83,14 @@ a{color:var(--brand)}
 </head>
 <body>
 <div class="top">
-  <div><h1>Insights: price impact, costs and results</h1><div class="sub" id="dealsub"></div></div>
+  <div><h1>Agent activity and results</h1><div class="sub" id="dealsub"></div></div>
   <div class="sp"></div>
   <span class="small" id="runinfo"></span>
   <a href="/" style="text-decoration:none"><button class="primary" type="button">← Back to demo</button></a>
 </div>
 <div class="wrap">
-    <div class="hero" id="hero"></div>
   <div class="tabs" id="tabs">
-    <button data-t="bridge">Price bridge</button><button data-t="biz">Business case</button><button data-t="table">All findings</button>
-    <button data-t="trace">How the agent worked</button><button data-t="score">Scorecard</button>
+    <button data-t="trace">What the agent did on its own</button><button data-t="score">Results and failure cases</button>
   </div>
   <div id="main"></div>
 </div>
@@ -105,97 +103,25 @@ const cls=k=>k<0?'neg':k>0?'pos':'';
 const ADJL={base_revenue:'Yearly sales',base_ebitda:'Yearly profit (EBITDA)',net_debt:'Debt owed',growth:'Growth rate'};
 const adjFmt=(a,v)=>a.type==='growth'?(v*100).toFixed(1)+'% a year':money(v);
 const STL={pending:'Waiting for you',accepted:'Accepted',rejected:'Rejected',needs_info:'Needs info'};
-let S={tab:'bridge',findings:[],sel:null,val:null,deal:null,docCache:{},evIdx:0,opened:{},showNote:false,showOvr:false};
+let S={tab:'trace',findings:[],sel:null,val:null,deal:null,docCache:{},evIdx:0,opened:{},showNote:false,showOvr:false};
 
 async function api(p,o){const r=await fetch(p,o);if(!r.ok){let m=r.statusText;try{m=(await r.json()).detail||m}catch{}throw new Error(m)}return r.json()}
 async function refresh(){
-  S.deal=await api('/api/deal');S.findings=await api('/api/findings');S.val=await api('/api/valuation');
+  S.deal=await api('/api/deal');S.findings=await api('/api/findings');
   
   render();
 }
 function chrome(){
-  const d=S.deal,r=d.run,n=S.findings.length,pend=S.findings.filter(f=>f.status==='pending').length;
-  $('#dealsub').textContent=`${d.name} · buying ${d.target}`;
-  $('#runinfo').textContent=r?(r.mode==='live'?`Claude ran in ${(r.seconds||0).toFixed(0)}s`:'Offline demo run'):'';
-  const v=S.val,acc=S.findings.filter(f=>f.status==='accepted').length;
-  $('#hero').innerHTML=`
-    <div><div class="l">Seller's asking value for the equity</div><div class="v">${money(v.seller.equity_value)}</div><div class="s">Based on the seller's own numbers</div></div>
-    <div><div class="l">Value after your accepted findings</div><div class="v">${money(v.revised.equity_value)}</div><div class="s">${acc} accepted · ${pend} waiting for you</div></div>
-    <div><div class="l">Difference</div><div class="v ${cls(v.delta_equity)}">${signed(v.delta_equity)}</div><div class="s">${v.delta_equity===0?'Nothing changes until you accept a finding':Math.abs(v.delta_equity/v.seller.equity_value*100).toFixed(0)+'% below the seller\'s number'}</div></div>`;
+  const r=S.deal.run;
+  $('#dealsub').textContent=`${S.deal.name} · ${S.deal.target}`;
+  $('#runinfo').textContent=r?(r.mode==='live'?`Live run with Claude`:'Offline demo run'):'';
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
 }
-function render(){chrome();({bridge:rBridge,biz:rBiz,table:rTable,trace:rTrace,score:rScore})[S.tab]()}
+function render(){chrome();({trace:rTrace,score:rScore})[S.tab]()}
 
 function welcome(){
-  $('#main').innerHTML=`<div class="card welcome"><h2>Nothing to show yet</h2><p>Run the investigation and review a few findings in the demo. The price impact, costs and results will appear here.</p><a href="/"><button class="primary">Go to the demo</button></a></div>`}
+  $('#main').innerHTML=`<div class="card welcome"><h2>Nothing to show yet</h2><p>Run the investigation in the demo first. The agent's steps and results will appear here.</p><a href="/"><button class="primary">Go to the demo</button></a></div>`}
 
-function rBridge(){
-  if(!S.findings.length)return welcome();
-  const v=S.val,steps=v.bridge,seller=v.seller.equity_value;
-  const cols=[{label:'Seller\'s value',val:seller,kind:'total'},...steps.map(s=>({label:({base_revenue:'Yearly sales',base_ebitda:'Yearly profit',net_debt:'Debt owed',growth:'Growth rate'})[s.type]||s.type,val:s.delta,kind:'delta'})),{label:'After your review',val:v.revised.equity_value,kind:'total'}];
-  const W=1100,H=330,pad=50,top=30,bot=60,cw=Math.min(110,(W-2*pad)/cols.length-16),max=seller*1.05;
-  const y=x=>top+(H-top-bot)*(1-x/max);let run=seller,out='';
-  cols.forEach((c,i)=>{const x=pad+i*((W-2*pad)/cols.length)+8;let y0,y1,fill;
-    if(c.kind==='total'){y0=y(c.val);y1=y(0);fill=i===0?'#9aa5c4':'#26428b'}
-    else{const a=run,b=run+c.val;y0=y(Math.max(a,b));y1=y(Math.min(a,b));fill=c.val<0?'#c2410c':'#15803d';run=b}
-    out+=`<rect x="${x}" y="${y0}" width="${cw}" height="${Math.max(2,y1-y0)}" rx="4" fill="${fill}"/>
-      <text x="${x+cw/2}" y="${y0-8}" text-anchor="middle" font-size="13" font-weight="600" fill="#1d2433">${c.kind==='total'?money(c.val):signed(c.val)}</text>
-      <text x="${x+cw/2}" y="${H-34}" text-anchor="middle" font-size="12" fill="#6b7280">${esc(c.label)}</text>`});
-  $('#main').innerHTML=`<div class="card" style="padding:26px"><h3 style="margin:0 0 4px">From the seller's price to yours</h3>
-   <div class="small" style="margin-bottom:10px">Each bar is a finding you accepted, applied in order.${steps.length?'':' Accept findings on the Review tab and they will appear here.'}</div>
-   <svg viewBox="0 0 ${W} ${H}" width="100%">${out}</svg></div>`;
-}
-async function rBiz(){
-  const cfg=await api('/api/config'),m=S.findings.length?await api('/api/metrics'):null,v=S.val;
-  const live=m&&m.time_and_roi.tokens.input>0, tin=live?m.time_and_roi.tokens.input:cfg.assumed_tokens_in, tout=live?m.time_and_roi.tokens.output:cfg.assumed_tokens_out;
-  const apiCost=tin/1e6*cfg.price_per_mtok_input_usd+tout/1e6*cfg.price_per_mtok_output_usd;
-  const protect=-v.delta_equity, nacc=S.findings.filter(f=>f.status==='accepted').length;
-  const D={deals:24,size:50,prot:1,manual:cfg.baseline_manual_hours,review:1.5,rate:cfg.analyst_hourly_cost_usd,fee:0.05};
-  const demoPct=v.seller.equity_value>0&&protect>0?(protect/v.seller.equity_value*100).toFixed(0):null;
-  $('#main').innerHTML=`
-  <div class="grid" style="margin-bottom:16px">
-   <div class="card m"><h3>Price protection on this deal</h3><div class="big ${protect>0?'pos':''}">${protect>0?money(protect):'$0.0M'}</div>
-     <div class="d">${protect>0?`Less to pay (${demoPct}% below the ask), from ${nacc} finding${nacc>1?'s':''} you accepted. This is a built example with planted problems, so treat it as an illustration.`:'Accept findings on the Review tab to see how much overpayment the copilot helped avoid.'}</div></div>
-   <div class="card m"><h3>Analyst time per deal</h3><div class="big" id="b_time"></div><div class="d">Instead of days of cross-checking documents by hand, the analyst reviews a ranked list with proof attached.</div></div>
-   <div class="card m"><h3>Labor cost per deal</h3><div class="big" id="b_cost"></div><div class="d">AI cost is about <b>$${apiCost.toFixed(2)}</b> per deal (${tin.toLocaleString()} in / ${tout.toLocaleString()} out tokens${live?', measured':', assumed'}). The rest is analyst review time.</div></div>
-  </div>
-  <div class="card" style="padding:26px;margin-bottom:16px"><h3 style="margin:0 0 4px">The business case for a buyer's firm</h3>
-   <div class="small" style="margin-bottom:16px">Saving analyst hours is the small part. The big value is not overpaying. The default assumes the copilot protects only <b>1%</b> of deal price. Change any number, and replace these assumptions with evidence from your user tests.</div>
-   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px">
-    ${[['deals','Deals reviewed per year'],['size','Average deal price ($M)'],['prot','Price protected (% of deal price)'],['manual','Hours per deal by hand'],['review','Hours per deal with copilot'],['rate','Analyst cost per hour ($)'],['fee','Fee you charge (% of deal price)']].map(([k,l])=>`<div><label class="small">${l}</label><input type="number" step="any" id="in_${k}" value="${D[k]}"></div>`).join('')}
-   </div>
-   <div class="grid" style="margin-top:20px" id="out"></div></div>
-  <div class="card" style="padding:26px"><h3 style="margin:0 0 10px">Why a buyer can trust it</h3>
-   <div class="how" style="margin:0">
-    <div><b>The human decides</b>The agent has no way to accept a finding or change the price. Enforced in code.</div>
-    <div><b>Every claim has proof</b>Quotes must appear word for word in the source or the finding is rejected.</div>
-    <div><b>Math is exact</b>All numbers come from a financial model, never from AI guesswork.</div></div>
-   <div class="how" style="margin:14px 0 0">
-    <div><b>Easy to fix mistakes</b>Reject, ask for more info, or type your own number and watch the price update.</div>
-    <div><b>Doesn't cry wolf</b>Tested on harmless differences it should leave alone. See the Scorecard.</div>
-    <div><b>Full audit trail</b>Every step, decision and note is recorded.</div></div></div>`;
-  const calc=()=>{const g=k=>+$('#in_'+k).value||0,deals=g('deals'),size=g('size')*1e6,prot=g('prot')/100,manual=g('manual'),rev=g('review'),rate=g('rate'),feeP=g('fee')/100;
-    const hoursSaved=deals*(manual-rev),labor=hoursSaved*rate,protVal=deals*size*prot,feePerDeal=size*feeP,feeYr=deals*feePerDeal;
-    const benefit=labor+protVal,back=feeYr>0?benefit/feeYr:null,margin=feePerDeal>0?(feePerDeal-apiCost)/feePerDeal:null;
-    $('#b_time').textContent=`${manual}h → ${rev}h`;$('#b_cost').textContent=`$${Math.round(manual*rate).toLocaleString()} → $${Math.round(rev*rate+apiCost).toLocaleString()}`;
-    const C=(h,b,d)=>`<div class="card m" style="background:#faf9f6"><h3>${h}</h3><div class="big">${b}</div><div class="d">${d}</div></div>`,K=x=>x>=1e9?'$'+(x/1e9).toFixed(1)+'B':x>=1e6?'$'+(x/1e6).toFixed(1)+'M':'$'+Math.round(x).toLocaleString();
-    $('#out').innerHTML=C('Price protected per year',K(protVal),`${(prot*100).toFixed(1)}% of ${K(deals*size)} in deals reviewed`)
-     +C('Analyst labor saved per year',K(labor),`${Math.round(hoursSaved).toLocaleString()} hours freed (${manual>0?((1-rev/manual)*100).toFixed(0):0}%)`)
-     +C('Buyer return per $1 of fees',back==null?'–':'$'+back.toFixed(0),`${K(benefit)} of value for ${K(feeYr)} in fees`)
-     +C('Fee per deal',K(feePerDeal),`${(feeP*100).toFixed(2)}% of deal price, priced against the value delivered`)
-     +C('Your revenue per client per year',K(feeYr),`${deals} deals a year`)
-     +C('Margin on AI cost only',margin==null?'–':(margin*100).toFixed(1)+'%',`${K(feePerDeal)} fee vs $${apiCost.toFixed(2)} AI cost, before hosting, support and sales`)};
-  document.querySelectorAll('[id^=in_]').forEach(i=>i.oninput=calc);calc();
-}
-function rTable(){
-  if(!S.findings.length)return welcome();
-  $('#main').innerHTML=`<div class="card"><table><thead><tr><th>Finding</th><th>Seller says</th><th>Records show</th><th>Priority</th><th class="n">Impact alone</th><th>Status</th></tr></thead><tbody>
-   ${S.findings.map(f=>`<tr><td><a href="#" data-id="${f.id}"><b>${esc(f.title)}</b></a><div class="small">${esc(f.workstream)} · sources ${f.evidence.map(e=>esc(e.passage_id)).join(', ')}</div></td>
-   <td>${esc(f.seller_claim)}</td><td>${esc(f.evidence_shows)}</td><td><span class="dot ${f.severity}">${f.severity}</span></td>
-   <td class="n ${cls(f.impact_equity)}">${f.adjustment?signed(f.impact_equity):'Risk only'}</td><td><span class="pill ${f.status}">${STL[f.status]}</span></td></tr>`).join('')}</tbody></table></div>
-   <div class="small" style="margin-top:10px">"Impact alone" tests each finding by itself against the seller's case. They don't add up exactly because the valuation is not a straight sum. The Price bridge applies accepted findings together.</div>`;
-  document.querySelectorAll('td a').forEach(a=>a.onclick=e=>{e.preventDefault();location.href='/'});
-}
 async function rTrace(){
   const t=await api('/api/trace');
   $('#main').innerHTML=t.length?`<div class="card">${t.map(x=>x.kind==='tool'?`<div class="tr"><code>${esc(x.name)}</code> <span class="small">${esc(JSON.stringify(x.payload.args).slice(0,120))}</span><details><summary class="small" style="cursor:pointer;color:var(--brand)">See result</summary><pre>${esc(JSON.stringify(x.payload.result,null,1).slice(0,2500))}</pre></details></div>`
@@ -204,16 +130,14 @@ async function rTrace(){
 async function rScore(){
   if(!S.findings.length)return welcome();
   const m=await api('/api/metrics'),d=m.detection,f=m.financial_accuracy,t=m.traceability,h=m.human_intervention,r=m.time_and_roi,pc=x=>x==null?'–':Math.round(x*100)+'%';
-  const fast=h.mean_review_seconds!=null&&h.mean_review_seconds<15;
-  $('#main').innerHTML=`${m.run.mode==='offline'?'<div class="banner"><b>This run used the offline demo, which is not an AI.</b> It is a set of fixed rules that lets the app work without an API key. Its scores show the app works, not that Claude can do the job. Run in Live mode for real results.</div>':''}
-  ${fast?'<div class="banner"><b>Reviews averaged under 15 seconds.</b> That looks like clicking through, not reading. Time and ROI numbers only mean something when analysts read the evidence.</div>':''}
+  const n=Math.max(t.findings,1);
+  $('#main').innerHTML=`${m.run.mode==='offline'?'<div class="banner"><b>This run used the offline demo, which is not an AI.</b> It is a set of fixed rules that lets the app work without an API key. Run in Live mode for real results.</div>':''}
   <div class="grid">
-   <div class="card m"><h3>Time saved</h3><div class="big">${pc(r.time_saved_pct)}</div><div class="d">${r.hours_saved} hours less than doing it by hand</div><ul><li>Manual estimate: ${r.manual_hours_assumed} hours (an assumption)</li><li>Agent run: ${r.agent_minutes} min</li><li>Your review: ${r.review_minutes} min (${esc(r.review_basis)})</li></ul></div>
-   <div class="card m"><h3>Financial accuracy</h3><div class="big">${f.numeric_inputs_correct} of ${f.numeric_inputs_total}</div><div class="d">numbers matched the answer key</div><ul><li>Revised enterprise value ${money(f.revised_ev)} vs correct ${money(f.expected_ev)} (${(f.ev_error_pct*100).toFixed(1)}% off)</li></ul></div>
-   <div class="card m"><h3>Cost and ROI</h3><div class="big">$${Math.round(r.cost_manual_usd-r.cost_with_ai_usd).toLocaleString()}</div><div class="d">saved per deal · ${r.roi_multiple}x return</div><ul><li>By hand: $${r.cost_manual_usd} · With AI: $${r.cost_with_ai_usd}</li><li>API cost: $${r.api_cost_usd} (${r.tokens.input.toLocaleString()} tokens in, ${r.tokens.output.toLocaleString()} out)</li></ul></div>
-   <div class="card m"><h3>Human involvement</h3><div class="big">${h.decided} of ${t.findings}</div><div class="d">findings decided by you</div><ul><li>Accepted ${h.accepted} · Rejected ${h.rejected} · Need info ${h.needs_info}</li><li>You changed the agent's number ${h.edited} times</li><li>Problems you added that the agent missed: ${h.analyst_added}</li><li>Re-checks you asked for: ${h.rechecks} (${h.rechecks_changed} led to a revised finding)</li><li>Average time per decision: ${h.mean_review_seconds??'–'} s</li></ul></div>
-   <div class="card m"><h3>False alarms and misses</h3><div class="big">${d.false_positives} false · ${d.missed.length} missed</div><div class="d">found ${d.true_positives} of ${d.issues_total} real problems</div><ul><li>Harmless differences wrongly flagged: ${d.decoys_flagged.length} of ${d.decoys_total}</li>${d.missed.map(x=>`<li class="neg">Missed: ${esc(x)}</li>`).join('')}</ul></div>
-   <div class="card m"><h3>Traceable to the documents</h3><div class="big">${pc(t.traceable_pct)}</div><div class="d">${t.verified} of ${t.evidence_items} quotes found word for word in the source</div><ul><li>Findings backed by 2+ documents: ${t.findings_with_2plus_sources} of ${t.findings}</li></ul></div>
+   <div class="card m"><h3>Where the agent fails</h3><div class="big">${d.missed.length} missed · ${d.false_positives} false alarms</div><div class="d">found ${d.true_positives} of ${d.issues_total} real problems</div><ul><li>Harmless differences wrongly flagged: ${d.decoys_flagged.length} of ${d.decoys_total}</li><li>Coverage claims not backed by what it opened: ${m.coverage.warnings} of ${m.coverage.categories}</li>${m.coverage.details.map(x=>`<li class="neg">${esc(x)}</li>`).join('')}${d.missed.map(x=>`<li class="neg">Missed: ${esc(x)}</li>`).join('')}</ul></div>
+   <div class="card m"><h3>How a person steps in</h3><div class="big">${h.decided} of ${t.findings}</div><div class="d">findings decided by a person</div><ul><li>Accepted ${h.accepted} · Rejected ${h.rejected} · Need info ${h.needs_info}</li><li>Agent's number overridden: ${h.edited}</li><li>Problems added that the agent missed: ${h.analyst_added}</li><li>Re-checks requested: ${h.rechecks} (${h.rechecks_changed} led to a revised finding)</li></ul></div>
+   <div class="card m"><h3>Proof behind each claim</h3><div class="big">${pc(t.traceable_pct)}</div><div class="d">${t.verified} of ${t.evidence_items} quotes found word for word in the source documents</div><ul><li>Findings backed by 2 or more documents: ${t.findings_with_2plus_sources} of ${t.findings}</li></ul></div>
+   <div class="card m"><h3>Number accuracy</h3><div class="big">${f.numeric_inputs_correct} of ${f.numeric_inputs_total}</div><div class="d">valuation inputs matched the answer key</div><ul><li>Revised enterprise value ${(f.revised_ev/1000).toFixed(1)}M vs correct ${(f.expected_ev/1000).toFixed(1)}M (${(f.ev_error_pct*100).toFixed(1)}% off)</li></ul></div>
+   <div class="card m"><h3>Run size and cost</h3><div class="big">${(r.tokens.input+r.tokens.output).toLocaleString()} tokens</div><div class="d">${r.tokens.input.toLocaleString()} in · ${r.tokens.output.toLocaleString()} out · $${r.api_cost_usd} · ${r.agent_minutes} min</div><ul><li>Per finding: about ${Math.round((r.tokens.input+r.tokens.output)/n).toLocaleString()} tokens, $${(r.api_cost_usd/n).toFixed(3)}</li></ul></div>
   </div>`;
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;render()});

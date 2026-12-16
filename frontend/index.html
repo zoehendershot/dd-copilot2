@@ -27,6 +27,8 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font
 .li.accepted .mk{background:var(--grn);border-color:var(--grn)}.li.rejected .mk{background:var(--red);border-color:var(--red)}.li.needs_info .mk{background:var(--amb);border-color:var(--amb)}
 .li.done{color:var(--mute)}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:32px 36px}
+.mt{font-size:12px;font-weight:700;letter-spacing:.03em;margin-top:3px}.mt-Critical{color:#9b1c1c}.mt-High{color:var(--red)}.mt-Medium{color:var(--amb)}.mt-Low{color:var(--mute)}
+.why{font-size:13px;color:var(--mute);margin:2px 0 8px}
 .pri{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}.High{color:var(--red)}.Medium{color:var(--amb)}.Low{color:var(--grn)}
 h2{font-size:25px;line-height:1.3;margin:6px 0 22px;letter-spacing:-.015em}
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:26px}
@@ -36,6 +38,7 @@ h2{font-size:25px;line-height:1.3;margin:6px 0 22px;letter-spacing:-.015em}
 .sec{margin:0 0 4px;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
 .blk{margin-bottom:22px}
 .quote{border-left:3px solid #d9a400;background:#fffbe6;border-radius:0 10px 10px 0;padding:10px 14px;margin:8px 0;font-size:14.5px}
+.quote.rec{border-left-color:#1a7f45;background:#eefaf2}
 .quote small{display:block;color:var(--mute);font-size:12.5px;margin-bottom:2px}
 .ok{color:var(--grn);font-size:13px;font-weight:600}
 .link{border:none;background:none;color:var(--brand);padding:0;font-size:14px;text-decoration:underline;cursor:pointer}
@@ -44,6 +47,7 @@ h2{font-size:25px;line-height:1.3;margin:6px 0 22px;letter-spacing:-.015em}
 .dl.cited{background:var(--hl);box-shadow:inset 3px 0 #d9a400}.dl.h{font-weight:650;background:#f5f3ee}
 .decide{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
 .decide .acc{background:var(--grn);border-color:var(--grn);color:#fff;font-weight:600;padding:12px 24px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.chips .link.on{background:#e8edf9;font-weight:600}.chips .link{border:1px solid var(--line);border-radius:14px;padding:3px 10px;font-size:12px}
 .decide .rej{color:var(--red);border-color:#f0c9b8}
 .more{margin-top:14px;font-size:14px;color:var(--mute)}
 .more input,.more textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin-top:6px;font:inherit}
@@ -58,6 +62,12 @@ h2{font-size:25px;line-height:1.3;margin:6px 0 22px;letter-spacing:-.015em}
 .rcbox{margin-top:14px}.rcbox textarea,.form input,.form textarea,.form select{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:6px;font:inherit}
 .form label{display:block;margin-top:16px;font-weight:600;font-size:14px}.form .opt{font-weight:400;color:var(--mute)}
 .err{color:var(--red);font-size:14px;margin-top:10px}
+.cov{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:13.5px}
+.cov h4{margin:0 0 6px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+.cr{display:flex;gap:9px;padding:5px 0;line-height:1.35}.cr .ci{flex:none;width:18px;text-align:center;font-weight:700}
+.cr .ci.issue{color:var(--red)}.cr .ci.clear{color:var(--grn)}.cr .ci.warn{color:var(--amb)}
+.cr small{display:block;color:var(--mute);font-size:12.5px}.cr small.w{color:var(--amb);font-weight:600}
+.cov .foot{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);color:var(--mute);font-size:12.5px}
 @media(max-width:900px){.layout,.vs{grid-template-columns:1fr}}
 </style>
 </head>
@@ -65,7 +75,7 @@ h2{font-size:25px;line-height:1.3;margin:6px 0 22px;letter-spacing:-.015em}
 <div class="top">
   <div><h1>Due Diligence Copilot</h1><div class="sub" id="dealsub"></div></div>
   <div class="sp"></div>
-  <a href="/insights">Behind the scenes: price, costs, results →</a>
+  <a href="/insights">Agent activity and results →</a>
   <button class="primary" id="runbtn">Run investigation</button>
 </div>
 <div class="wrap" id="main"></div>
@@ -73,16 +83,24 @@ h2{font-size:25px;line-height:1.3;margin:6px 0 22px;letter-spacing:-.015em}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MODE=new URLSearchParams(location.search).get('mode')||'auto';
+const SELLER=new Set(['01_cim','04_management_report_q4','07_valuation_assumptions']);
 const DOCS={'01_cim':"Seller's sales pitch",'02_audited_financials':'Audited financials','03_customer_revenue':'Customer revenue list','04_management_report_q4':'Management report','05_contract_summary':'Customer contract','06_notes_to_financials':'Financial statement notes','07_valuation_assumptions':"Seller's valuation assumptions"};
 const money=k=>'$'+(Math.abs(k)/1000).toFixed(1)+'M';
 const FIX={base_revenue:'Correct yearly sales to',base_ebitda:'Lower yearly profit to',net_debt:'Raise the debt figure to',growth:'Lower expected growth to'};
 const fixTxt=(a,v)=>a.type==='growth'?(v*100).toFixed(1)+'% a year':money(v);
-let S={adding:false,rcOpen:false,busy:false,findings:[],deal:null,sel:null,opened:{},showDoc:false,showMore:false,docCache:{}};
+let S={docSel:null,rejecting:null,rejText:'',cov:null,adding:false,rcOpen:false,busy:false,findings:[],deal:null,sel:null,opened:{},showDoc:false,showMore:false,docCache:{}};
 
 async function api(p,o){const r=await fetch(p,o);if(!r.ok){let m=r.statusText;try{m=(await r.json()).detail||m}catch{}throw new Error(m)}return r.json()}
-async function refresh(){S.deal=await api('/api/deal');S.findings=await api('/api/findings');
+async function refresh(){S.deal=await api('/api/deal');S.findings=await api('/api/findings');S.cov=await api('/api/coverage');
   if(!S.sel||!S.findings.find(f=>f.id===S.sel))S.sel=(S.findings.find(f=>f.status==='pending')||S.findings[0])?.id??null;render()}
 
+function covHtml(){
+  const c=S.cov;if(!c||!c.categories.length)return '';
+  const row=x=>{const w=x.warning,k=w?'warn':x.status==='issue_found'?'issue':'clear';
+    const t=w?`<small class="w">${esc(w)}</small>`:`<small>${x.status==='issue_found'?'Issue found':'Checked, nothing found'}</small>`;
+    return `<div class="cr"><div class="ci ${k}">${w?'!':x.status==='issue_found'?'●':'✓'}</div><div>${esc(x.label)}${t}</div></div>`};
+  return `<div class="cov"><h4>What the agent checked</h4>${c.categories.map(row).join('')}
+    <div class="foot">A check the agent skipped is how a miss hides. If a row looks wrong, add a finding or ask for a re-check.</div></div>`}
 function render(){
   $('#dealsub').textContent=`${S.deal.name} · reviewing ${S.deal.target}`;
   const fs=S.findings;if(!fs.length){
@@ -92,11 +110,11 @@ function render(){
   const dn=fs.filter(f=>f.status!=='pending').length;
   const acc=fs.filter(f=>f.status==='accepted').length,rej=fs.filter(f=>f.status==='rejected').length;
   $('#main').innerHTML=`
-   ${dn===fs.length?`<div class="done-card"><div><b>All ${fs.length} findings reviewed</b><div class="small" style="color:#3b4252">${acc} accepted · ${rej} rejected · ${dn-acc-rej} need more info</div></div><div class="sp"></div><a href="/insights"><button class="primary">See the impact →</button></a></div>`:''}
+   ${dn===fs.length?`<div class="done-card"><div><b>All ${fs.length} findings reviewed</b><div class="small" style="color:#3b4252">${acc} accepted · ${rej} rejected · ${dn-acc-rej} need more info</div></div><div class="sp"></div><a href="/insights"><button class="primary">See agent activity and results →</button></a></div>`:''}
    <div class="progress"><b>${dn} of ${fs.length} reviewed</b><div class="bar"><i style="width:${dn/fs.length*100}%"></i></div></div>
-   <div class="layout"><div class="list">${fs.map(f=>`<div class="li ${f.status!=='pending'?'done '+f.status:''} ${f.id===S.sel?'sel':''}" data-id="${f.id}"><div class="mk">${f.status==='accepted'?'✓':f.status==='rejected'?'✕':f.status==='needs_info'?'?':''}</div><div>${esc(f.title)}</div></div>`).join('')}<button class="link addlnk" id="addbtn">+ Add a finding the agent missed</button></div>
+   <div class="layout"><div class="list">${fs.map(f=>`<div class="li ${f.status!=='pending'?'done '+f.status:''} ${f.id===S.sel?'sel':''}" data-id="${f.id}"><div class="mk">${f.status==='accepted'?'✓':f.status==='rejected'?'✕':f.status==='needs_info'?'?':''}</div><div>${esc(f.title)}<div class="mt mt-${f.materiality.tier}">${f.materiality.tier}${f.materiality.quantified?` · ${money(f.materiality.dollars_k)} at stake`:' · not quantified'}</div></div></div>`).join('')}<button class="link addlnk" id="addbtn">+ Add a finding the agent missed</button>${covHtml()}</div>
    <div class="card" id="detail"></div></div>`;
-  document.querySelectorAll('.li').forEach(e=>e.onclick=()=>{S.sel=+e.dataset.id;S.showDoc=false;S.showMore=false;S.adding=false;S.rcOpen=false;render()});
+  document.querySelectorAll('.li').forEach(e=>e.onclick=()=>{S.sel=+e.dataset.id;S.showDoc=false;S.docSel=null;S.showMore=false;S.adding=false;S.rcOpen=false;render()});
   $('#addbtn').onclick=()=>{S.adding=true;detail()};
   detail();
 }
@@ -108,20 +126,25 @@ async function detail(){
   const rc=f.recheck;
   const rcHtml=rc?`<div class="rc"><div class="sec">Agent's re-check</div><div>${esc(rc.reply)}</div>${rc.changed&&rc.previous?`<div class="small" style="margin-top:8px">The agent revised this finding. Before: “${esc(rc.previous.title)}”. It is back in your queue for a fresh decision.</div>`:''}<div class="small" style="margin-top:8px">Your question: “${esc(rc.note)}”</div></div>`:'';
   let docHtml='';
-  if(S.showDoc){const e=f.evidence[0];const dd=S.docCache[e.doc_id]??(S.docCache[e.doc_id]=await api('/api/doc/'+e.doc_id));if(S.sel!==f.id)return;
+  if(S.showDoc){const e=f.evidence.find(x=>x.doc_id===S.docSel)||f.evidence.find(x=>!SELLER.has(x.doc_id))||f.evidence[0];const dd=S.docCache[e.doc_id]??(S.docCache[e.doc_id]=await api('/api/doc/'+e.doc_id));if(S.sel!==f.id)return;
     const cited=new Set(f.evidence.filter(x=>x.doc_id===e.doc_id).map(x=>x.passage_id));
     docHtml=`<div class="sec" style="margin-top:12px">${esc(DOCS[e.doc_id]||e.doc_id)}</div><div class="docv">${dd.lines.map(l=>`<div class="dl ${l.id&&cited.has(l.id)?'cited':''} ${l.id?'':'h'}" ${l.id===e.passage_id?'id="focus"':''}>${l.id?`<span class="id">${esc(l.id)}</span>`:''}${esc(l.text)}</div>`).join('')}</div>`}
   $('#detail').innerHTML=`
-   <div class="pri ${f.severity}">${f.severity} priority${f.source==='analyst'?'<span class="tag">Added by you</span>':''}</div>
+   <div class="pri mt-${f.materiality.tier}">${f.materiality.tier} materiality${f.materiality.quantified?` · ${money(f.materiality.dollars_k)} (${Math.round(f.materiality.pct*100)}% of equity value)`:''}${f.source==='analyst'?'<span class="tag">Added by you</span>':''}</div>
+   <div class="why">${esc(f.materiality.basis)}</div>
    <h2>${esc(f.title)}</h2>
    <div class="vs"><div class="said"><div class="k">Seller says</div><div class="t">${esc(f.seller_claim||'—')}</div></div>
      <div class="found"><div class="k">Records show</div><div class="t">${esc(f.evidence_shows||'—')}</div></div></div>
    ${rcHtml}<div class="blk"><div class="sec">Suggested next step</div>${fix}</div>
    <div class="blk"><div class="sec">Proof <span class="ok" style="margin-left:8px;text-transform:none;letter-spacing:0">✓ every quote matches its source word for word</span></div>
-     ${f.evidence.slice(0,2).map(e=>`<div class="quote"><small>${esc(DOCS[e.doc_id]||e.doc_id)}</small>“${esc(e.quote)}”</div>`).join('')}
-     <button class="link" id="tdoc">${S.showDoc?'Hide document':'Open the full document'}</button>${docHtml}</div>
-   <div class="decide"><button class="acc" data-d="accepted">Accept finding</button><button class="rej" data-d="rejected">Reject</button><button data-d="needs_info">Need more info</button>
+     ${[...f.evidence].sort((a,b)=>SELLER.has(b.doc_id)-SELLER.has(a.doc_id)).map(e=>`<div class="quote ${SELLER.has(e.doc_id)?'':'rec'}"><small>${SELLER.has(e.doc_id)?'Seller says':'Records show'} · ${esc(DOCS[e.doc_id]||e.doc_id)}</small>“${esc(e.quote)}”</div>`).join('')}
+     <div class="small" style="margin-top:6px">Open the full document:</div><div class="chips">${[...new Set(f.evidence.map(x=>x.doc_id))].map(d=>`<button class="link dbtn ${S.showDoc&&S.docSel===d?'on':''}" data-doc="${d}">${esc(DOCS[d]||d)}</button>`).join('')}</div>${docHtml}</div>
+   <div class="decide"><button class="acc" data-d="accepted">Accept finding</button><button class="rej" id="rejbtn">Reject</button><button data-d="needs_info">Need more info</button>
      ${f.status!=='pending'?'<button class="link" data-d="pending">Undo</button>':''}</div>
+   ${S.rejecting===f.id?`<div class="rcbox"><div class="small"><b>Why are you rejecting this?</b> A reason is required. It is saved with the decision.</div>
+     <div class="chips">${['Seller already explained it','Not material','Agent misread the document','Duplicate of another finding'].map(r=>`<button class="link rsn">${r}</button>`).join('')}</div>
+     <textarea id="rejnote" rows="2" placeholder="Type your reason">${esc(S.rejText||'')}</textarea>
+     <button class="rej" id="rejok" style="margin-top:8px" ${(S.rejText||'').trim()?'':'disabled'}>Confirm reject</button> <button class="link" id="rejcancel">Cancel</button></div>`:''}
    ${f.source!=='analyst'?`<div style="margin-top:14px"><button class="link" id="trc">${S.rcOpen?'Cancel re-check':'Ask the agent to re-check this'}</button>
      ${S.rcOpen?`<div class="rcbox"><div class="small">What should it look at again? It will re-investigate and either explain why the finding stands or revise it.</div>
        <textarea id="rcnote" rows="2" placeholder="e.g. Is Cirrus Cloud really 22% of total sales, or only of one product line?"></textarea>
@@ -131,13 +154,20 @@ async function detail(){
        <div style="margin-top:10px">Add a note<textarea id="note" rows="2">${esc(f.decision_note||'')}</textarea></div>
        ${f.question_for_management?`<div style="margin-top:10px"><b>Ask the seller:</b> ${esc(f.question_for_management)}</div>`:''}`:''}</div>
    <div class="hint">The agent can only suggest. Nothing changes until you decide.</div>`;
-  $('#tdoc').onclick=()=>{S.showDoc=!S.showDoc;detail()};$('#tmore').onclick=()=>{S.showMore=!S.showMore;detail()};
+  document.querySelectorAll('.dbtn').forEach(b=>b.onclick=()=>{const d=b.dataset.doc;if(S.showDoc&&S.docSel===d)S.showDoc=false;else{S.showDoc=true;S.docSel=d}detail()});$('#tmore').onclick=()=>{S.showMore=!S.showMore;detail()};
   $('#trc')&&($('#trc').onclick=()=>{S.rcOpen=!S.rcOpen;detail()});
   $('#rcsend')&&($('#rcsend').onclick=async()=>{const note=$('#rcnote').value.trim();if(!note){$('#rcnote').focus();return}
     S.busy=true;S.rcOpen=true;detail();
     try{await api(`/api/findings/${f.id}/recheck`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note,mode:MODE})});S.rcOpen=false}
     catch(e){alert(e.message)}S.busy=false;await refresh()});
-  document.querySelectorAll('.decide [data-d]').forEach(b=>b.onclick=()=>decide(f,b.dataset.d));
+  document.querySelectorAll('.decide [data-d]').forEach(b=>b.onclick=()=>{S.rejecting=null;decide(f,b.dataset.d)});
+  $('#rejbtn').onclick=()=>{S.rejecting=f.id;S.rejText=(f.decision_note||'');detail();$('#rejnote')?.focus()};
+  if(S.rejecting===f.id){
+    const upd=()=>{S.rejText=$('#rejnote').value;$('#rejok').disabled=!S.rejText.trim()};
+    $('#rejnote').oninput=upd;
+    document.querySelectorAll('.rsn').forEach(b=>b.onclick=()=>{$('#rejnote').value=b.textContent;upd()});
+    $('#rejcancel').onclick=()=>{S.rejecting=null;detail()};
+    $('#rejok').onclick=async()=>{const r=S.rejText.trim();if(!r)return;S.rejecting=null;await decide(f,'rejected',r)}}
   const fc=$('#focus');if(fc){const box=fc.closest('.docv');box.scrollTop=fc.offsetTop-box.offsetTop-40}
 }
 function form(){
@@ -160,8 +190,8 @@ function form(){
     try{const r=await api('/api/findings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:$('#nf_title').value,seller_claim:$('#nf_said').value,evidence_shows:$('#nf_found').value,doc_id:$('#nf_doc').value,quote:$('#nf_quote').value,adjustment_type:adj||null,adjustment_value:adj&&val!==''?+val:null})});
       S.adding=false;S.sel=r.id;await refresh();S.sel=r.id;render()}
     catch(e){$('#nf_err').textContent=e.message}}}
-async function decide(f,d){
-  const ov=$('#ovr')?.value,note=$('#note')?.value??f.decision_note??'',secs=(Date.now()-S.opened[f.id])/1000;
+async function decide(f,d,reason){
+  const ov=$('#ovr')?.value,note=reason||($('#note')?.value??f.decision_note??''),secs=(Date.now()-S.opened[f.id])/1000;
   await api(`/api/findings/${f.id}/decision`,{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({decision:d,note,override_value:ov===''||ov==null?(d==='pending'?null:f.override_value):+ov,review_seconds:d==='pending'?null:secs})});
   const i=S.findings.findIndex(x=>x.id===f.id),nx=S.findings.slice(i+1).find(x=>x.status==='pending')||S.findings.find(x=>x.status==='pending'&&x.id!==f.id);

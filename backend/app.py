@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from . import store, agent, financial as fin
+from . import store, agent, coverage, materiality, financial as fin
 from .tools import DataRoom, DATA
 from evals.score import score
 
@@ -15,8 +15,10 @@ store.init()
 SEV = {"High": 0, "Medium": 1, "Low": 2}
 
 def ranked():
-    fs = store.findings(DEAL)
-    return sorted(fs, key=lambda f: (SEV[f["severity"]], -f["confidence"], f["id"]))
+    """Queue order = financial materiality (dollars at stake), then the agent's own confidence."""
+    fs, base = store.findings(DEAL), materiality.base_equity()
+    for f in fs: f["materiality"] = materiality.of(f, base)
+    return sorted(fs, key=materiality.sort_key)
 
 class Decision(BaseModel):
     decision: str            # accepted | rejected | needs_info
@@ -107,6 +109,8 @@ def doc(doc_id: str):
 def decide(fid: int, d: Decision):
     if d.decision not in ("accepted", "rejected", "needs_info", "pending"): raise HTTPException(400, "bad decision")
     if not any(f["id"] == fid for f in store.findings(DEAL)): raise HTTPException(404)
+    if d.decision == "rejected" and not (d.note or "").strip():
+        raise HTTPException(400, "A reason is required to reject a finding")
     store.decide(fid, d.decision, d.note, d.override_value, d.review_seconds)
     return {"ok": True, "valuation": valuation()}
 
@@ -129,6 +133,9 @@ def valuation():
 
 @app.get("/api/config")
 def config(): return agent.CONFIG
+
+@app.get("/api/coverage")
+def get_coverage(): return coverage.compute(DEAL)
 
 @app.get("/api/trace")
 def trace():

@@ -2,7 +2,8 @@
 
 When a company is for sale, an analyst has to check the seller's claims against the company's records. This prototype shows an AI agent doing the first pass: it reads the seller's documents and leaves a **ranked list of findings**, each with the exact quotes that prove it. **The agent recommends; the analyst decides.**
 
-Course: DS 5320, P4 Agentic AI for the Workplace. Team: Zoe, Kylie, Tara, Teagan, Karina.
+DS 5320, P4 Agentic AI for the Workplace  
+Team: Zoe Hendershot, Kylie Stephens, Tara Udani, Teagan Britten, Karina Mehta
 
 > **Everything in the example is fictional.** Vertex Compute (an AI-chip maker for sale in "Project Starlight") and its numbers are invented.
 

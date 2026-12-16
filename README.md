@@ -94,16 +94,11 @@ The seller asks $118.9M for Vertex Compute. Six problems are planted in the docu
 
 With all corrections applied, the equity value drops from $118.9M to about $70M.
 
-## Results so far
-
-Three live runs with Claude Sonnet 5.5 on this one deal found **4 or 5 of the 6** planted problems, with **no false alarms** and **every quote verified**. Run the evaluation yourself for current numbers, including tokens, time and cost. Prices live in `config.json` ($2 per million input tokens, $10 per million output tokens, from Anthropic's pricing page). Three runs on one fictional deal is a small sample, so treat the results as suggestive.
-
 ## Limits
 
 - The deal is fictional and the documents are plain text (no PDFs or spreadsheets).
 - Search is keyword-based.
-- The live agent is not consistent from run to run. A person must stay in the loop.
-- Offline mode is not an AI.
+- The live agent is not always consistent from run to run. A person must stay in the loop.
 - No login: anyone who can open the page can run the agent and spend API credits. Run it locally only.
 
 ## What's in the repo

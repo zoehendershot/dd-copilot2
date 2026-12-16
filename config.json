@@ -7,7 +7,6 @@
   "baseline_manual_hours": 14,
   "baseline_note": "ASSUMPTION: hours a junior analyst needs to cross-check this 7-document data room by hand. Replace with the number from your user-testing session.",
   "analyst_hourly_cost_usd": 85,
-  "assumed_tokens_in": 90000,
-  "assumed_tokens_out": 12000,
-  "tokens_note": "ASSUMPTION used until a live run records real token counts. Replace with your measured numbers."
+  "assumed_tokens_in": 65000,
+  "assumed_tokens_out": 7500
 }
